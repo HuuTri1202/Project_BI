@@ -26,6 +26,7 @@ import {
   tenPhanBiet,
 } from './goiYBieuDo';
 import type { GoiYBieuDo, SuaBieuDo } from './goiYBieuDo';
+import { useKeoTha } from './keoTha';
 import { useNguCanh } from './nguCanh';
 import { docPhien, ghiPhien } from './nhoHoiThoai';
 import type { BangTho, NguCanh, Nguon } from './nguCanh';
@@ -72,6 +73,14 @@ function gioBayGio(): string {
 
 export function HoiDapPanel(): React.ReactElement | null {
   const nguCanh = useNguCanh();
+  /*
+   * Gọi ở ĐÂY, trên mọi nhánh `return` sớm bên dưới — luật hook.
+   *
+   * Một hook cho CẢ HAI hình dạng, không phải mỗi hình một cái: `lech` nằm
+   * ngoài nhánh nên chỗ đã kéo giữ nguyên khi bong bóng mở thành khung và khi
+   * khung thu lại thành bong bóng.
+   */
+  const keo = useKeoTha();
   const [mo, setMo] = useState(false);
   const [chon, setChon] = useState(0);
   const [cauHoi, setCauHoi] = useState('');
@@ -869,9 +878,12 @@ export function HoiDapPanel(): React.ReactElement | null {
       <button
         type="button"
         {...KHONG_XUAT}
+        {...keo.tayCam}
+        ref={keo.ref}
+        style={{ ...keo.style, ...keo.tayCam.style }}
         onClick={() => setMo(true)}
         aria-label="Mở khung hỏi đáp về dữ liệu đang xem"
-        title="Hỏi về dữ liệu đang xem"
+        title="Hỏi về dữ liệu đang xem — kéo để đổi chỗ"
         /*
          * Nền SÁNG, không phải nền thương hiệu đặc.
          *
@@ -879,7 +891,20 @@ export function HoiDapPanel(): React.ReactElement | null {
          * chỉ còn một khối trắng nhoè. Nền trắng + viền mảnh + bóng đổ giữ được
          * hình, và vẫn nổi khỏi mặt trang vì mọi trang ở đây đều là `bg-slate-50`.
          */
-        className="group fixed right-4 bottom-4 z-50 flex h-14 items-center gap-2 rounded-full border border-slate-200 bg-white pr-4 pl-2.5 shadow-lg transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-brand-200 focus-visible:outline-none"
+        /*
+         * KHÔNG `transition-transform`, KHÔNG `hover:scale-105` — cả hai đã bị
+         * gỡ có chủ ý khi thêm kéo thả, đừng thêm lại.
+         *
+         * Chỗ đã kéo tới nằm ở `transform` nội tuyến, nên `hover:scale-105`
+         * (cũng ghi vào `transform`) sẽ bị style nội tuyến đè — nó im lặng
+         * không chạy nữa. Còn `transition-transform` thì tệ hơn hẳn: nó bắt
+         * MỌI thay đổi transform chạy qua một hiệu ứng, nên bong bóng lết theo
+         * sau con trỏ suốt cú kéo thay vì dính vào ngón tay.
+         *
+         * Phản hồi khi rê chuột chuyển sang `shadow` (không đụng `transform`),
+         * cộng với con robot bên trong vẫn tự nhích lên bằng `group-hover`.
+         */
+        className="group fixed right-4 bottom-4 z-50 flex h-14 items-center gap-2 rounded-full border border-slate-200 bg-white pr-4 pl-2.5 shadow-lg transition-shadow hover:shadow-xl focus-visible:ring-2 focus-visible:ring-brand-200 focus-visible:outline-none"
       >
         <BieuTuongRobot className="h-9 w-9 transition-transform group-hover:-translate-y-0.5" />
         {/*
@@ -904,10 +929,18 @@ export function HoiDapPanel(): React.ReactElement | null {
   return (
     <section
       {...KHONG_XUAT}
+      ref={keo.ref}
+      style={keo.style}
       aria-label="Hỏi đáp về dữ liệu đang xem"
       className="fixed right-4 bottom-4 z-50 flex h-[34rem] max-h-[calc(100vh-2rem)] w-[23rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
     >
-      <header className="flex shrink-0 items-center gap-2.5 border-b border-slate-200 px-3.5 py-3">
+      {/* Thanh tiêu đề là TAY CẦM. Kéo cả khung từ bất cứ đâu thì không bôi
+          được chữ trong câu trả lời, mà bôi chữ để chép con số ra là việc
+          người dùng làm thật. */}
+      <header
+        {...keo.tayCam}
+        className="flex shrink-0 items-center gap-2.5 border-b border-slate-200 px-3.5 py-3"
+      >
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50">
           <BieuTuongRobot className="h-7 w-7" />
         </span>
